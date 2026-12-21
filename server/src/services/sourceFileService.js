@@ -1,0 +1,186 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { config } from '../config.js';
+import { AppError } from '../utils/AppError.js';
+import { parseTsXml, assertSafeXml } from '../utils/parser.js';
+import {
+  getFirmwareById,
+  getLanguageByLocaleCode,
+  findScFileByVersionAndName,
+  findVersionByFirmwareAndName,
+  createSourceFileWithEntries,
+  getSourceFileById,
+  deleteSourceFile as deleteSourceFileRow,
+} from '../db/queries.js';
+
+const TS_EXTENSION = '.ts';
+
+export function getSourcesDir() {
+  return path.join(config.storageDir, 'sources');
+}
+
+export async function ensureStorageDirs() {
+  await fs.mkdir(getSourcesDir(), { recursive: true });
+}
+
+export function validateUploadMeta({ originalFilename, size, firmwareId, version }) {
+  if (!firmwareId || !Number.isInteger(Number(firmwareId)) || Number(firmwareId) <= 0) {
+    throw new AppError(400, 'Application/Firmware selection is required.');
+  }
+  if (!version || typeof version !== 'string' || !version.trim()) {
+    throw new AppError(400, 'Version is required.');
+  }
+  const trimmedVersion = version.trim();
+  if (trimmedVersion.length > 100) {
+    throw new AppError(400, 'Version is too long (max 100 characters).');
+  }
+  if (!originalFilename || typeof originalFilename !== 'string') {
+    throw new AppError(400, 'A .ts file is required.');
+  }
+  if (path.extname(originalFilename).toLowerCase() !== TS_EXTENSION) {
+    throw new AppError(400, 'Only .ts files are allowed.');
+  }
+  if (!size || size <= 0) {
+    throw new AppError(400, 'The uploaded file is empty.');
+  }
+  const maxBytes = config.maxUploadMb * 1024 * 1024;
+  if (size > maxBytes) {
+    throw new AppError(400, `File is too large. Maximum size is ${config.maxUploadMb} MB.`);
+  }
+  return { firmwareId: Number(firmwareId), version: trimmedVersion, originalFilename };
+}
+
+export async function importSourceFile({ file, firmwareId, version }) {
+  if (!file) {
+    throw new AppError(400, 'A .ts file is required.');
+  }
+
+  const meta = validateUploadMeta({
+    originalFilename: file.originalname,
+    size: file.size,
+    firmwareId,
+    version,
+  });
+
+  const firmware = await getFirmwareById(meta.firmwareId);
+  if (!firmware) {
+    throw new AppError(400, 'The selected firmware was not found.');
+  }
+
+  // Read buffer (multer memory storage gives us buffer)
+  const xmlString = file.buffer.toString('utf8');
+
+  // Server-side validation: well-formed XML, root TS, XXE/entity safety.
+  assertSafeXml(xmlString);
+  const parsed = parseTsXml(xmlString);
+
+  // Source language must match a row in languages.
+  const language = await getLanguageByLocaleCode(parsed.sourceLanguage);
+  if (!language) {
+    throw new AppError(
+      400,
+      `Source language "${parsed.sourceLanguage}" is not registered in the languages table. Add the language before uploading this file.`
+    );
+  }
+
+  // Pre-check duplicate filename in same version (friendly 409). The DB constraint is the final guard.
+  const existingVersion = await findVersionByFirmwareAndName(meta.firmwareId, meta.version);
+  if (existingVersion) {
+    const existing = await findScFileByVersionAndName(existingVersion.id, meta.originalFilename);
+    if (existing) {
+      throw new AppError(
+        409,
+        `A file named "${meta.originalFilename}" already exists in this version. Create a new version or delete the old upload.`
+      );
+    }
+  }
+
+  await ensureStorageDirs();
+  const storedName = `${crypto.randomUUID()}.ts`;
+  const storagePath = path.join(getSourcesDir(), storedName);
+  const relativeStoragePath = path.relative(config.storageDir, storagePath).replaceAll('\\', '/');
+  const checksum = crypto.createHash('sha256').update(file.buffer).digest('hex');
+
+  await fs.writeFile(storagePath, file.buffer);
+
+  try {
+    const created = await createSourceFileWithEntries({
+      firmwareId: meta.firmwareId,
+      version: meta.version,
+      originalFilename: meta.originalFilename,
+      storagePath: relativeStoragePath,
+      sourceLanguageId: language.id,
+      contextCount: parsed.contextCount,
+      messageCount: parsed.messageCount,
+      qtTsVersion: parsed.qtTsVersion,
+      checksum,
+      entries: parsed.entries,
+    });
+
+    return {
+      id: created.id,
+      fw_id: created.fwv_id ?? created.fw_id,
+      original_filename: created.original_filename,
+      source_locale: parsed.sourceLanguage,
+      source_language_name: language.label,
+      context_count: parsed.contextCount,
+      message_count: parsed.messageCount,
+      qt_ts_version: parsed.qtTsVersion,
+      checksum,
+    };
+  } catch (err) {
+    // Roll back file on any failure.
+    await safeDeleteDiskFile(storagePath);
+    if (err?.code === 'DUPLICATE_FILENAME' || err?.code === '23505') {
+      throw new AppError(
+        409,
+        `A file named "${meta.originalFilename}" already exists in this version. Create a new version or delete the old upload.`
+      );
+    }
+    throw err;
+  }
+}
+
+export async function safeDeleteDiskFile(absolutePath) {
+  try {
+    await fs.unlink(absolutePath);
+  } catch (err) {
+    if (err?.code === 'ENOENT') return;
+    console.error(`[storage] Failed to delete file on disk: ${absolutePath}`, err);
+  }
+}
+
+export function resolveStoragePath(relativeOrAbsolutePath) {
+  if (!relativeOrAbsolutePath) return null;
+  if (path.isAbsolute(relativeOrAbsolutePath)) return relativeOrAbsolutePath;
+  return path.resolve(config.storageDir, relativeOrAbsolutePath);
+}
+
+export async function removeSourceFile(id) {
+  const row = await getSourceFileById(Number(id));
+  if (!row) {
+    throw new AppError(404, 'Source file not found.');
+  }
+
+  // Delete DB row first (cascades entries). Then delete file on disk.
+  const deleted = await deleteSourceFileRow(Number(id));
+  if (!deleted) {
+    throw new AppError(404, 'Source file not found.');
+  }
+
+  const absolutePath = resolveStoragePath(deleted.sc_path ?? deleted.storage_path);
+  if (absolutePath) {
+    try {
+      await fs.unlink(absolutePath);
+    } catch (err) {
+      if (err?.code !== 'ENOENT') {
+        // Log a failed disk delete instead of failing the request.
+        console.error(`[storage] Failed to delete file on disk after DB delete: ${absolutePath}`, err);
+      }
+    }
+  }
+
+  return { id: deleted.id, original_filename: deleted.original_filename };
+}
+

@@ -1,0 +1,25 @@
+{
+    "name":  "qt-translation-server",
+    "version":  "1.0.0",
+    "private":  true,
+    "type":  "module",
+    "scripts":  {
+                    "dev":  "node --watch src/index.js",
+                    "start":  "node src/index.js",
+                    "test":  "node --test --test-concurrency=1",
+                    "lint":  "node scripts/lint.js",
+                    "db:init":  "node src/db/run-sql.js db/schema.sql",
+                    "db:seed":  "node src/db/run-sql.js db/seed_demo.sql"
+                },
+    "dependencies":  {
+                         "cors":  "^2.8.5",
+                         "dotenv":  "^16.4.5",
+                         "express":  "^4.21.1",
+                         "fast-xml-parser":  "^4.5.0",
+                         "multer":  "^1.4.5-lts.1",
+                         "pg":  "^8.13.1"
+                     },
+    "devDependencies":  {
+                            "supertest":  "^7.1.0"
+                        }
+}

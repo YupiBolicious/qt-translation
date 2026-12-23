@@ -19,6 +19,9 @@ export const config = {
   storageDir: path.resolve(serverRoot, process.env.STORAGE_DIR || './storage'),
   maxUploadMb: toInt(process.env.MAX_UPLOAD_MB, 10),
   pageSize: 25,
+  libreTranslateUrl: (process.env.LIBRETRANSLATE_URL || '').replace(/\/+$/, ''),
+  libreTranslateApiKey: process.env.LIBRETRANSLATE_API_KEY || '',
+  libreTranslateTimeoutMs: toInt(process.env.LIBRETRANSLATE_TIMEOUT_MS, 15000),
 };
 
 export function getMaxUploadBytes() {

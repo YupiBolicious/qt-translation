@@ -27,9 +27,11 @@ export default function Toolbar({
   onTranslate = noop,
   deleteLoading = false,
   translateLoading = false,
+  existingTranslationJob = null,
   showError = noop,
   showSuccess = noop,
 }) {
+  const translationExists = Boolean(existingTranslationJob);
   return (
     <div className="toolbar">
       <div className="toolbar-actions">
@@ -46,8 +48,12 @@ export default function Toolbar({
         <Button
           variant="secondary"
           onClick={onTranslate}
-          disabled={translateLoading || !selectedFileId || !selectedLangId}
-          title="Create translation job for the selected file and target language"
+          disabled={translateLoading || !selectedFileId || !selectedLangId || translationExists}
+          title={
+            translationExists
+              ? `Translation for this target language already exists (${existingTranslationJob?.status || 'existing'}).`
+              : 'Create translation job for the selected file and target language'
+          }
         >
           {translateLoading ? 'Translating...' : 'Translate'}
         </Button>

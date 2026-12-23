@@ -5,7 +5,7 @@ import {
   listFirmwares,
   listVersions,
   listLanguages,
-} from '../db/queries.js';
+} from '../db/list-queries.js';
 
 export const metaRouter = Router();
 

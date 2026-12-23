@@ -71,6 +71,14 @@ function postJson(path, body) {
   });
 }
 
+function patchJson(path, body) {
+  return request(path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 function del(path) {
   return request(path, { method: 'DELETE' });
 }
@@ -103,4 +111,8 @@ export const apiClient = {
   startTranslationJob: ({ fileId, langId }) =>
     postJson(`/api/source-files/${encodeURIComponent(fileId)}/translate`, { lang_id: langId }),
   getTranslationJob: (id) => get(`/api/translation-jobs/${encodeURIComponent(id)}`),
+  getTranslationJobForFileAndLang: ({ fileId, langId }) =>
+    get(`/api/source-files/${encodeURIComponent(fileId)}/translation-job?lang_id=${encodeURIComponent(langId)}`),
+  updateTranslation: ({ id, translatedText }) =>
+    patchJson(`/api/translations/${encodeURIComponent(id)}`, { translated_text: translatedText }),
 };

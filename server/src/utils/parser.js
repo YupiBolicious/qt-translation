@@ -9,10 +9,7 @@ const PREDEFINED_ENTITIES = {
   apos: "'",
 };
 
-/**
- * Decode only the five predefined XML entities and numeric character references.
- * Any other named entity is left as-is (and will not be expanded) to avoid entity expansion.
- */
+//decode xml entity
 export function decodeXmlText(value) {
   if (typeof value !== 'string') return value == null ? '' : String(value);
   return value.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (match, body) => {

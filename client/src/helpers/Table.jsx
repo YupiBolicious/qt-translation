@@ -40,15 +40,21 @@ export function Table({ columns, rows, rowKey, emptyMessage }) {
               <tr key={rowKey(row)}>
                 {columns.flatMap((col) => {
                   if (col.group) {
-                    return col.group.map((child) => (
-                      <td key={child.key} className={child.className || ''} title={row[child.key] ?? ''}>
-                        {row[child.key] ?? ''}
-                      </td>
-                    ));
+                    return col.group.map((child) => {
+                      const content = child.render ? child.render(row) : (row[child.key] ?? '');
+                      const title = child.render ? undefined : (row[child.key] ?? '');
+                      return (
+                        <td key={child.key} className={child.className || ''} title={title}>
+                          {content}
+                        </td>
+                      );
+                    });
                   }
+                  const content = col.render ? col.render(row) : (row[col.key] ?? '');
+                  const title = col.render ? undefined : (row[col.key] ?? '');
                   return (
-                    <td key={col.key} className={col.className || ''} title={row[col.key] ?? ''}>
-                      {row[col.key] ?? ''}
+                    <td key={col.key} className={col.className || ''} title={title}>
+                      {content}
                     </td>
                   );
                 })}

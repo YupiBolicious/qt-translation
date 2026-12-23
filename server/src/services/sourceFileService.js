@@ -4,15 +4,10 @@ import crypto from 'node:crypto';
 import { config } from '../config.js';
 import { AppError } from '../utils/AppError.js';
 import { parseTsXml, assertSafeXml } from '../utils/parser.js';
-import {
-  getFirmwareById,
-  getLanguageByLocaleCode,
-  findScFileByVersionAndName,
-  findVersionByFirmwareAndName,
-  createSourceFileWithEntries,
-  getSourceFileById,
-  deleteSourceFile as deleteSourceFileRow,
-} from '../db/queries.js';
+import { createSourceFileWithEntries, deleteSourceFile as deleteSourceFileRow } from '../db/sc-queries.js';
+import { getFirmwareById, getLanguageByLocaleCode, getSourceFileById,
+  findScFileByVersionAndName, findVersionByFirmwareAndName
+ } from '../db/list-queries.js';
 
 const TS_EXTENSION = '.ts';
 

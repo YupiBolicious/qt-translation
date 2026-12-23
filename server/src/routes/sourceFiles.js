@@ -4,11 +4,8 @@ import path from 'node:path';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { config, getMaxUploadBytes } from '../config.js';
-import {
-  listSourceFiles,
-  getSourceFileById,
-  getSourceFileEntries,
-} from '../db/queries.js';
+import {getSourceFileEntries} from '../db/sc-queries.js';
+import { listSourceFiles, getSourceFileById } from '../db/list-queries.js';
 import { importSourceFile, removeSourceFile } from '../services/sourceFileService.js';
 
 export const sourceFilesRouter = Router();

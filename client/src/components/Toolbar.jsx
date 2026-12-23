@@ -48,7 +48,7 @@ export default function Toolbar({
         <Button
           variant="secondary"
           onClick={onTranslate}
-          disabled={translateLoading || !selectedFileId || !selectedLangId || translationExists}
+          disabled={translateLoading || !selectedFileId || !selectedLangId}
           title={
             translationExists
               ? `Translation for this target language already exists (${existingTranslationJob?.status || 'existing'}).`

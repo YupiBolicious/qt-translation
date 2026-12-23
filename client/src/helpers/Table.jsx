@@ -42,7 +42,8 @@ export function Table({ columns, rows, rowKey, emptyMessage }) {
                   if (col.group) {
                     return col.group.map((child) => {
                       const content = child.render ? child.render(row) : (row[child.key] ?? '');
-                      const title = child.render ? undefined : (row[child.key] ?? '');
+                      const raw = row[child.key];
+                      const title = child.render ? undefined : (typeof raw === 'string' || typeof raw === 'number' ? String(raw) : undefined);
                       return (
                         <td key={child.key} className={child.className || ''} title={title}>
                           {content}
@@ -51,7 +52,8 @@ export function Table({ columns, rows, rowKey, emptyMessage }) {
                     });
                   }
                   const content = col.render ? col.render(row) : (row[col.key] ?? '');
-                  const title = col.render ? undefined : (row[col.key] ?? '');
+                  const raw = row[col.key];
+                  const title = col.render ? undefined : (typeof raw === 'string' || typeof raw === 'number' ? String(raw) : undefined);
                   return (
                     <td key={col.key} className={col.className || ''} title={title}>
                       {content}

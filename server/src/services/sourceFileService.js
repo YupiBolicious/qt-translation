@@ -15,8 +15,13 @@ export function getSourcesDir() {
   return path.join(config.storageDir, 'sources');
 }
 
+export function getArchivesDir() {
+  return path.join(config.storageDir, 'archives');
+}
+
 export async function ensureStorageDirs() {
   await fs.mkdir(getSourcesDir(), { recursive: true });
+  await fs.mkdir(getArchivesDir(), { recursive: true });
 }
 
 export function validateUploadMeta({ originalFilename, size, firmwareId, version }) {

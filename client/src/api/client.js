@@ -115,4 +115,8 @@ export const apiClient = {
     get(`/api/source-files/${encodeURIComponent(fileId)}/translation-job?lang_id=${encodeURIComponent(langId)}`),
   updateTranslation: ({ id, translatedText }) =>
     patchJson(`/api/translations/${encodeURIComponent(id)}`, { translated_text: translatedText }),
+  applyTranslation: ({ fileId, langId }) =>
+    postJson(`/api/source-files/${encodeURIComponent(fileId)}/apply`, { lang_id: langId }),
+  getTranslationArchives: () => get('/api/translation-archives'),
+  getTranslationArchiveDownloadUrl: (id) => `/api/translation-archives/${encodeURIComponent(id)}/download`,
 };

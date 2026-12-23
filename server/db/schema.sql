@@ -132,5 +132,6 @@ INSERT INTO languages (label, code, locale, plural_form_count) VALUES
     ('Japanese',   'ja', 'ja_JP', 1),
     ('Spanish',    'es', 'es_ES', 2),
     ('German',     'de', 'de_DE', 2),
-    ('Portuguese', 'pt', 'pt_BR', 2)
+    ('Portuguese', 'pt', 'pt_BR', 2),
+    ('Korean', 'ko', 'ko_KO', 2)
 ON CONFLICT (locale) DO NOTHING;

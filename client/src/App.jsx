@@ -1,7 +1,9 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from './api/client.js';
 import { TEXT } from './constants/text.js';
+import Sidebar from './components/Sidebar.jsx';
 import Toolbar from './components/Toolbar.jsx';
+import HistoryPage from './components/HistoryPage.jsx';
 import { AlertStack } from './helpers/Alert.jsx';
 import { Button } from './helpers/Button.jsx';
 import { Table } from './helpers/Table.jsx';
@@ -64,7 +66,9 @@ export default function App() {
 
   const deleteAsync = useAsync(false);
   const translateAsync = useAsync(false);
+  const applyAsync = useAsync(false);
   const [existingTranslationJob, setExistingTranslationJob] = useState(null);
+  const [activePage, setActivePage] = useState('translations');
 
   const refreshTranslationJobStatus = async (fileId = selectedFileId, langId = selectedLangId) => {
     if (!fileId || !langId) {
@@ -162,7 +166,7 @@ export default function App() {
       const job = res?.data;
       let finalStatus = job?.status;
 
-      // Poll until the background job finishes (LibreTranslate can take longer than the old 5s stub window).
+      // Poll until the background job finishes to prevent spam req.
       if (job?.id) {
         const maxAttempts = 240; // ~120s
         for (let i = 0; i < maxAttempts; i += 1) {
@@ -193,6 +197,29 @@ export default function App() {
     } catch (err) {
       await refreshTranslationJobStatus(selectedFileId, selectedLangId);
       showError(err.message || 'Failed to start translation job.');
+    }
+  };
+
+  const handleApply = async () => {
+    if (!selectedFileId) {
+      showError(TEXT.messages.noFileSelected);
+      return;
+    }
+    if (!selectedLangId) {
+      showError('Select a target language first.');
+      return;
+    }
+
+    try {
+      const res = await applyAsync.run(() => apiClient.applyTranslation({
+        fileId: selectedFileId,
+        langId: selectedLangId,
+      }));
+      const data = res?.data;
+      showSuccess(`Rendered translated file${data?.output_filename ? `: ${data.output_filename}` : ''}.`);
+      setActivePage('history');
+    } catch (err) {
+      showError(err.message || 'Failed to render translated file.');
     }
   };
 
@@ -277,53 +304,59 @@ export default function App() {
       </header>
 
       <div className="app-body">
-        <aside className={sidebarCollapsed ? 'sidebar collapsed' : 'sidebar'}>
-          <button type="button" className="sidebar-item active" title={TEXT.navTranslations}>
-            {sidebarCollapsed ? 'T' : TEXT.navTranslations}
-          </button>
-        </aside>
+        <Sidebar collapsed={sidebarCollapsed} activeKey={activePage} onChange={setActivePage} />
 
         <main className="content">
-          <h1 className="page-title">{TEXT.pageTitle}</h1>
+          <h1 className="page-title">{activePage === 'history' ? 'Rendered Files History' : TEXT.pageTitle}</h1>
 
           <AlertStack alerts={alerts} onClose={removeAlert} />
 
-          <Toolbar
-            firmwares={firmwares} versions={versions} files={files} activeLanguages={activeLanguages}
-            selectedFirmwareId={selectedFirmwareId} selectedVersionId={selectedVersionId} selectedFileId={selectedFileId}
-            selectedLangId={selectedLangId} searchInput={searchInput}
-            onFirmwareChange={handleFirmwareChange} onVersionChange={handleVersionChange} onFileChange={handleFileChange}
-            onLanguageChange={handleLanguageChange} onSearchInputChange={setSearchInput} onSearchSubmit={handleSearchSubmit}
-            onUploaded={handleUploaded} onDelete={handleDelete} onTranslate={handleTranslate}
-            deleteLoading={deleteAsync.loading} translateLoading={translateAsync.loading}
-            existingTranslationJob={existingTranslationJob}
-            showError={showError} showSuccess={showSuccess}
-          />
-          <Table
-            columns={displayColumns}
-            rows={tableRows}
-            rowKey={(row) => row.id}
-            emptyMessage={entriesLoading ? TEXT.table.loading : TEXT.table.empty}
-          />
+          {activePage === 'history' ? (
+            <HistoryPage showError={showError} />
+          ) : (
+            <>
+              <Toolbar
+                firmwares={firmwares} versions={versions} files={files} activeLanguages={activeLanguages}
+                selectedFirmwareId={selectedFirmwareId} selectedVersionId={selectedVersionId} selectedFileId={selectedFileId}
+                selectedLangId={selectedLangId} searchInput={searchInput}
+                onFirmwareChange={handleFirmwareChange} onVersionChange={handleVersionChange} onFileChange={handleFileChange}
+                onLanguageChange={handleLanguageChange} onSearchInputChange={setSearchInput} onSearchSubmit={handleSearchSubmit}
+                onUploaded={handleUploaded} onDelete={handleDelete} onTranslate={handleTranslate}
+                deleteLoading={deleteAsync.loading} translateLoading={translateAsync.loading}
+                existingTranslationJob={existingTranslationJob}
+                showError={showError} showSuccess={showSuccess}
+              />
+              <Table
+                columns={displayColumns}
+                rows={tableRows}
+                rowKey={(row) => row.id}
+                emptyMessage={entriesLoading ? TEXT.table.loading : TEXT.table.empty}
+              />
 
-          <div className="table-footer">
-            <div className="pagination">
-              <Button variant="secondary" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!canPrev || entriesLoading}>
-                {TEXT.pagination.previous}
-              </Button>
-              <span className="page-info">
-                {TEXT.pagination.page} {page} {TEXT.pagination.of} {totalPages}
-              </span>
-              <Button variant="secondary" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={!canNext || entriesLoading}>
-                {TEXT.pagination.next}
-              </Button>
-              <span className="inline-note">{total} {TEXT.pagination.rows}</span>
-            </div>
+              <div className="table-footer">
+                <div className="pagination">
+                  <Button variant="secondary" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!canPrev || entriesLoading}>
+                    {TEXT.pagination.previous}
+                  </Button>
+                  <span className="page-info">
+                    {TEXT.pagination.page} {page} {TEXT.pagination.of} {totalPages}
+                  </span>
+                  <Button variant="secondary" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={!canNext || entriesLoading}>
+                    {TEXT.pagination.next}
+                  </Button>
+                  <span className="inline-note">{total} {TEXT.pagination.rows}</span>
+                </div>
 
-            <Button variant="primary">
-              {TEXT.footer.apply}
-            </Button>
-          </div>
+                <Button
+                  variant="primary"
+                  onClick={handleApply}
+                  disabled={applyAsync.loading || !selectedFileId || !selectedLangId}
+                >
+                  {applyAsync.loading ? 'Applying...' : TEXT.footer.apply}
+                </Button>
+              </div>
+            </>
+          )}
         </main>
       </div>
     </div>

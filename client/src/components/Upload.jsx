@@ -1,21 +1,20 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { apiClient } from '../api/client.js';
 import { TEXT, CONFIG } from '../constants/text.js';
 import { Button } from '../helpers/Button.jsx';
 import { Input } from '../helpers/Input.jsx';
-import { Select } from '../helpers/Select.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 
 function emptyUploadForm() {
   return {
-    firmwareId: '',
+    name: '',
     version: '',
     file: null,
   };
 }
 
 function validateUploadForm(form, maxUploadMb) {
-  if (!form.firmwareId) return TEXT.messages.missingFirmware;
+  if (!form.name.trim()) return TEXT.messages.missingFirmware;
   if (!form.version.trim()) return TEXT.messages.missingVersion;
   if (!form.file) return TEXT.messages.missingFile;
   const name = form.file.name || '';
@@ -58,34 +57,18 @@ function validateXmlOnClient(xmlText) {
 const noop = () => {};
 
 export default function Upload({
-  firmwares = [],
-  selectedFirmwareId = '',
   onUploaded,
   showError = noop,
   showSuccess = noop,
 }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadForm, setUploadForm] = useState(emptyUploadForm());
-  const [uploadFirmwares, setUploadFirmwares] = useState([]);
 
   const uploadAsync = useAsync(false);
 
-  const openUpload = async () => {
-    setUploadForm({
-      firmwareId: selectedFirmwareId || '',
-      version: '',
-      file: null,
-    });
-    setUploadFirmwares(Array.isArray(firmwares) ? firmwares : []);
+  const openUpload = () => {
+    setUploadForm(emptyUploadForm());
     setUploadOpen(true);
-
-    // Refresh firmware options when opening the modal.
-    try {
-      const res = await apiClient.getFirmwares();
-      setUploadFirmwares(res.data || []);
-    } catch {
-      // Keep existing options if refresh fails.
-    }
   };
 
   const closeUpload = () => {
@@ -115,16 +98,17 @@ export default function Upload({
     }
 
     try {
-      await uploadAsync.run(() => apiClient.uploadSourceFile({
+      const res = await uploadAsync.run(() => apiClient.uploadSourceFile({
         file: uploadForm.file,
-        firmwareId: uploadForm.firmwareId,
+        firmwareName: uploadForm.name.trim(),
         version: uploadForm.version.trim(),
       }));
       showSuccess(TEXT.messages.uploadSuccess);
       setUploadOpen(false);
 
       const uploaded = {
-        firmwareId: uploadForm.firmwareId,
+        firmwareName: uploadForm.name.trim(),
+        firmwareId: res?.data?.fw_id ?? null,
         version: uploadForm.version.trim(),
         fileName: uploadForm.file.name,
       };
@@ -161,17 +145,13 @@ export default function Upload({
               <div className="modal-body">
                 <div className="form-field">
                   <label className="field-label" htmlFor="upload-firmware">Firmware Name</label>
-                  <Select
-                    id="upload-firmware"
-                    value={uploadForm.firmwareId}
-                    onChange={(e) => setUploadForm((prev) => ({ ...prev, firmwareId: e.target.value }))}
-                    disabled={uploadAsync.loading}
-                  >
-                    <option value="">{TEXT.toolbar.noOptions}</option>
-                    {uploadFirmwares.map((fw) => (
-                      <option key={fw.id} value={fw.id}>{fw.name}</option>
-                    ))}
-                  </Select>
+                  <Input id="upload-firmware"
+                  type="text"
+                  value={uploadForm.name}
+                  onChange={(e) => setUploadForm((prev) => ({ ...prev, name: e.target.value }))}
+                  disabled={uploadAsync.loading}
+                  placeholder="firmware name"
+                  />
                 </div>
 
                 <div className="form-field">

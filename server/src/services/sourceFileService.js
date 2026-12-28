@@ -5,8 +5,9 @@ import { config } from '../config.js';
 import { AppError } from '../utils/AppError.js';
 import { parseTsXml, assertSafeXml } from '../utils/parser.js';
 import { createSourceFileWithEntries, deleteSourceFile as deleteSourceFileRow } from '../db/sc-queries.js';
-import { getFirmwareById, getLanguageByLocaleCode, getSourceFileById,
-  findScFileByVersionAndName, findVersionByFirmwareAndName
+import { getLanguageByLocaleCode, getSourceFileById,
+  findScFileByVersionAndName, findVersionByFirmwareAndName,
+  findFirmwareByName, createFirmware
  } from '../db/list-queries.js';
 
 const TS_EXTENSION = '.ts';
@@ -24,9 +25,53 @@ export async function ensureStorageDirs() {
   await fs.mkdir(getArchivesDir(), { recursive: true });
 }
 
-export function validateUploadMeta({ originalFilename, size, firmwareId, version }) {
-  if (!firmwareId || !Number.isInteger(Number(firmwareId)) || Number(firmwareId) <= 0) {
-    throw new AppError(400, 'Application/Firmware selection is required.');
+function slugifyCode(value) {
+  const slug = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'firmware';
+}
+
+async function getOrCreateFirmwareByName(name) {
+  const trimmedName = String(name || '').trim();
+  if (!trimmedName) {
+    throw new AppError(400, 'Application/Firmware name is required.');
+  }
+  if (trimmedName.length > 50) {
+    throw new AppError(400, 'Firmware name is too long (max 50 characters).');
+  }
+
+  const existing = await findFirmwareByName(trimmedName);
+  if (existing) return existing;
+
+  const baseCode = slugifyCode(trimmedName).slice(0, 50);
+  let candidate = baseCode;
+  for (let i = 0; i < 20; i += 1) {
+    try {
+      return await createFirmware({ name: trimmedName, code: candidate });
+    } catch (err) {
+      // Unique conflict on code: retry with suffix.
+      if (err?.code === '23505') {
+        const suffix = `-${crypto.randomBytes(2).toString('hex')}`;
+        candidate = `${baseCode.slice(0, Math.max(1, 50 - suffix.length))}${suffix}`;
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw new AppError(500, 'Failed to create firmware name.');
+}
+
+export function validateUploadMeta({ originalFilename, size, firmwareName, version }) {
+  if (!firmwareName || typeof firmwareName !== 'string' || !firmwareName.trim()) {
+    throw new AppError(400, 'Application/Firmware name is required.');
+  }
+  const trimmedName = firmwareName.trim();
+  if (trimmedName.length > 50) {
+    throw new AppError(400, 'Firmware name is too long (max 50 characters).');
   }
   if (!version || typeof version !== 'string' || !version.trim()) {
     throw new AppError(400, 'Version is required.');
@@ -48,10 +93,10 @@ export function validateUploadMeta({ originalFilename, size, firmwareId, version
   if (size > maxBytes) {
     throw new AppError(400, `File is too large. Maximum size is ${config.maxUploadMb} MB.`);
   }
-  return { firmwareId: Number(firmwareId), version: trimmedVersion, originalFilename };
+  return { firmwareName: trimmedName, version: trimmedVersion, originalFilename };
 }
 
-export async function importSourceFile({ file, firmwareId, version }) {
+export async function importSourceFile({ file, firmwareName, version }) {
   if (!file) {
     throw new AppError(400, 'A .ts file is required.');
   }
@@ -59,14 +104,11 @@ export async function importSourceFile({ file, firmwareId, version }) {
   const meta = validateUploadMeta({
     originalFilename: file.originalname,
     size: file.size,
-    firmwareId,
+    firmwareName,
     version,
   });
 
-  const firmware = await getFirmwareById(meta.firmwareId);
-  if (!firmware) {
-    throw new AppError(400, 'The selected firmware was not found.');
-  }
+  const firmware = await getOrCreateFirmwareByName(meta.firmwareName);
 
   // Read buffer (multer memory storage gives us buffer)
   const xmlString = file.buffer.toString('utf8');
@@ -85,7 +127,7 @@ export async function importSourceFile({ file, firmwareId, version }) {
   }
 
   // Pre-check duplicate filename in same version (friendly 409). The DB constraint is the final guard.
-  const existingVersion = await findVersionByFirmwareAndName(meta.firmwareId, meta.version);
+  const existingVersion = await findVersionByFirmwareAndName(firmware.id, meta.version);
   if (existingVersion) {
     const existing = await findScFileByVersionAndName(existingVersion.id, meta.originalFilename);
     if (existing) {
@@ -106,7 +148,7 @@ export async function importSourceFile({ file, firmwareId, version }) {
 
   try {
     const created = await createSourceFileWithEntries({
-      firmwareId: meta.firmwareId,
+      firmwareId: firmware.id,
       version: meta.version,
       originalFilename: meta.originalFilename,
       storagePath: relativeStoragePath,
@@ -120,7 +162,10 @@ export async function importSourceFile({ file, firmwareId, version }) {
 
     return {
       id: created.id,
-      fw_id: created.fwv_id ?? created.fw_id,
+      fw_id: firmware.id,
+      firmware_name: firmware.name,
+      fwv_id: created.fwv_id ?? created.fw_id,
+      version: meta.version,
       original_filename: created.original_filename,
       source_locale: parsed.sourceLanguage,
       source_language_name: language.label,

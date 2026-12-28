@@ -33,10 +33,10 @@ sourceFilesRouter.get('/source-files', asyncHandler(async (req, res) => {
 }));
 
 sourceFilesRouter.post('/source-files', upload.single('file'), asyncHandler(async (req, res) => {
-  const { fw_id, version } = req.body || {};
+  const { firmware_name, version } = req.body || {};
   const result = await importSourceFile({
     file: req.file,
-    firmwareId: fw_id,
+    firmwareName: firmware_name,
     version,
   });
   res.status(201).json({ data: result });

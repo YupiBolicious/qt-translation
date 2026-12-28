@@ -22,19 +22,22 @@ export default function HistoryPage({ showError }) {
 
   useEffect(() => {
     load().catch((err) => showError(err.message || 'Failed to load history.'));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const columns = [
+    { key: 'name', label: 'Firmware Name'},
+    { key: 'version', label: 'Firmware Version'},
     { key: 'file', label: 'Source File' },
     { key: 'language', label: 'Target Language' },
     { key: 'entries', label: 'Entries' },
-    { key: 'archivedAt', label: 'Rendered At' },
+    { key: 'archivedAt', label: 'Translated At' },
     { key: 'action', label: 'Action' },
   ];
 
   const tableRows = rows.map((row) => ({
     id: row.id,
+    name: row.firmware_name || '',
+    version: row.firmware_version ||'',
     file: row.original_filename || '-',
     language: row.target_language_name ? `${row.target_language_name} (${row.target_locale || '-'})` : (row.target_locale || '-'),
     entries: `${row.success_entries ?? 0}/${row.total_entries ?? 0}`,
@@ -54,7 +57,7 @@ export default function HistoryPage({ showError }) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <div className="inline-note">Rendered translated .ts files</div>
+        <div className="inline-note"></div>
         <Button
           variant="secondary"
           onClick={() => load().catch((err) => showError(err.message || 'Failed to load history.'))}

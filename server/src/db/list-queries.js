@@ -60,6 +60,28 @@ export async function getFirmwareById(id) {
   return rows[0] || null;
 }
 
+export async function findFirmwareByName(name) {
+  const { rows } = await pool.query(
+    `SELECT id, name, code
+     FROM firmwares
+     WHERE LOWER(name) = LOWER($1)
+     ORDER BY id ASC
+     LIMIT 1`,
+    [name]
+  );
+  return rows[0] || null;
+}
+
+export async function createFirmware({ name, code }) {
+  const { rows } = await pool.query(
+    `INSERT INTO firmwares (name, code)
+     VALUES ($1, $2)
+     RETURNING id, name, code`,
+    [name, code]
+  );
+  return rows[0] || null;
+}
+
 export async function getVersionById(id) {
   const { rows } = await pool.query(
     `SELECT fv.id, fv.fw_id, fv.version, f.app_id

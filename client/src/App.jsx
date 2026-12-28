@@ -216,7 +216,7 @@ export default function App() {
         langId: selectedLangId,
       }));
       const data = res?.data;
-      showSuccess(`Rendered translated file${data?.output_filename ? `: ${data.output_filename}` : ''}.`);
+      showSuccess(`Translated file${data?.output_filename ? `: ${data.output_filename}` : ''}.`);
       setActivePage('history');
     } catch (err) {
       showError(err.message || 'Failed to render translated file.');
@@ -299,7 +299,7 @@ export default function App() {
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {sidebarCollapsed ? '>' : '<'}
+          {sidebarCollapsed ? '⋮' : '⋮'}
         </button>
       </header>
 
@@ -307,7 +307,7 @@ export default function App() {
         <Sidebar collapsed={sidebarCollapsed} activeKey={activePage} onChange={setActivePage} />
 
         <main className="content">
-          <h1 className="page-title">{activePage === 'history' ? 'Rendered Files History' : TEXT.pageTitle}</h1>
+          <h1 className="page-title">{activePage === 'history' ? 'Translation History' : TEXT.pageTitle}</h1>
 
           <AlertStack alerts={alerts} onClose={removeAlert} />
 

@@ -290,13 +290,16 @@ textarea {
   border: var(--border-width) solid var(--color-border);
   background: var(--color-white);
   overflow: auto;
+  max-height: 70vh;
+  min-height: 0;
 }
 
 .data-table {
   width: 100%;
+  min-width: max-content;
   border-collapse: collapse;
   font-size: var(--font-size-sm);
-  table-layout: fixed;
+  table-layout: auto;
 }
 
 .data-table th,
@@ -307,16 +310,11 @@ textarea {
   text-align: left;
   vertical-align: top;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.data-table th:last-child,
-.data-table td:last-child {
-  border-right: none;
 }
 
 .data-table thead th {
+  position: sticky;
+  z-index: 2;
   background: var(--color-bg);
   color: var(--color-text);
   font-weight: 600;
@@ -324,10 +322,21 @@ textarea {
 }
 
 .data-table thead tr.group-row th {
+  top: 0;
+  z-index: 3;
   text-align: center;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.data-table thead tr:not(.group-row) th {
+  top: 32px;
+}
+
+.data-table th:last-child,
+.data-table td:last-child {
+  border-right: none;
 }
 
 .data-table tbody tr:hover {
@@ -340,8 +349,19 @@ textarea {
   padding: var(--space-6) var(--space-4);
 }
 
-.col-key { width: 18%; }
-.col-language-text { width: 25%; }
+.col-key {
+  min-width: 160px;
+  max-width: 260px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.col-language-text {
+  min-width: 220px;
+  max-width: 420px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 /* Alert */
 .alert {

@@ -99,13 +99,28 @@ export function useCatalog({ showError, onErrorMessage }) {
     catalogAsync.run(() => loadFiles(versionId)).catch((err) => showError(err.message));
   }, [catalogAsync, loadFiles, showError]);
 
-  const handleUploaded = useCallback(async ({ firmwareId, version, fileName }) => {
+  const handleUploaded = useCallback(async ({ firmwareId, firmwareName, version, fileName }) => {
     const firmwaresRes = await apiClient.getFirmwares();
     const nextFirmwares = firmwaresRes.data || [];
     setFirmwares(nextFirmwares);
 
-    setSelectedFirmwareId(String(firmwareId));
-    const nextVersions = await loadVersions(firmwareId);
+    let resolvedFirmwareId = firmwareId != null ? String(firmwareId) : '';
+    if (!resolvedFirmwareId && firmwareName) {
+      const matchedFirmware = nextFirmwares.find((fw) => String(fw.name).toLowerCase() === String(firmwareName).toLowerCase());
+      if (matchedFirmware) resolvedFirmwareId = String(matchedFirmware.id);
+    }
+
+    if (!resolvedFirmwareId) {
+      setSelectedFirmwareId('');
+      setSelectedVersionId('');
+      setSelectedFileId('');
+      setVersions([]);
+      setFiles([]);
+      return { fileId: null };
+    }
+
+    setSelectedFirmwareId(resolvedFirmwareId);
+    const nextVersions = await loadVersions(resolvedFirmwareId);
 
     const matchedVersion = nextVersions.find((v) => v.version === version);
     if (!matchedVersion) {

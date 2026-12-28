@@ -173,8 +173,10 @@ export async function applyTranslationAndRender({ fileId, langId }) {
   };
 }
 
-export async function getRenderedHistory({ fileId = null, langId = null } = {}) {
+export async function getRenderedHistory({ fwId = null, fwvId = null, fileId = null, langId = null } = {}) {
   const rows = await listTranslationArchives({
+    fwId: fwId ? Number(fwId) : null,
+    fwvId : fwvId ? Number(fwvId) : null,
     scFileId: fileId ? Number(fileId) : null,
     langId: langId ? Number(langId) : null,
   });

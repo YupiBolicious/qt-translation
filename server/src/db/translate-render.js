@@ -57,7 +57,7 @@ export async function createTranslationArchive({
   return rows[0] || null;
 }
 
-export async function listTranslationArchives({ scFileId = null, langId = null } = {}) {
+export async function listTranslationArchives({ fwId = null, fwvId = null, scFileId = null, langId = null } = {}) {
   const params = [];
   const where = [];
   if (scFileId) {
@@ -75,10 +75,13 @@ export async function listTranslationArchives({ scFileId = null, langId = null }
         ta.total_entries, ta.success_entries, ta.fail_entries,
         ta.base_fwv_id, ta.archived_by, ta.archived_at,
         sf.original_filename, sf.fwv_id,
-        l.locale AS target_locale, l.label AS target_language_name
+        l.locale AS target_locale, l.label AS target_language_name,
+        f.name AS firmware_name, fv.version AS firmware_version
      FROM translation_archives ta
-     JOIN sc_files sf ON sf.id = ta.sc_id
-     JOIN languages l ON l.id = ta.lang_id
+      JOIN sc_files sf ON sf.id = ta.sc_id
+      JOIN firmware_versions fv ON fv.id = sf.fwv_id
+      JOIN firmwares f ON f.id = fv.fw_id
+      JOIN languages l ON l.id = ta.lang_id
      ${whereSql}
      ORDER BY ta.archived_at DESC, ta.id DESC`,
     params
@@ -93,10 +96,13 @@ export async function getTranslationArchiveById(id) {
         ta.total_entries, ta.success_entries, ta.fail_entries,
         ta.base_fwv_id, ta.archived_by, ta.archived_at,
         sf.original_filename,
-        l.locale AS target_locale, l.label AS target_language_name
+        l.locale AS target_locale, l.label AS target_language_name,
+        f.name AS firmware_name, fv.version AS firmware_version
      FROM translation_archives ta
-     JOIN sc_files sf ON sf.id = ta.sc_id
-     JOIN languages l ON l.id = ta.lang_id
+      JOIN sc_files sf ON sf.id = ta.sc_id
+      JOIN firmware_versions fv ON fv.id = sf.fwv_id
+      JOIN firmwares f ON f.id = fv.fw_id
+      JOIN languages l ON l.id = ta.lang_id
      WHERE ta.id = $1`,
     [id]
   );

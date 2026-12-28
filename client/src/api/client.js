@@ -55,7 +55,6 @@ function get(path) {
 }
 
 function postForm(path, formData) {
-  // Do not set Content-Type for FormData; browser sets boundary.
   return request(path, {
     method: 'POST',
     body: formData,
@@ -100,10 +99,10 @@ export const apiClient = {
     const qs = params.toString();
     return get(`/api/source-files/${encodeURIComponent(fileId)}/entries${qs ? `?${qs}` : ''}`);
   },
-  uploadSourceFile: ({ file, firmwareId, version }) => {
+  uploadSourceFile: ({ file, firmwareName, version }) => {
     const form = new FormData();
     form.append('file', file);
-    form.append('fw_id', String(firmwareId));
+    form.append('firmware_name', String(firmwareName));
     form.append('version', version);
     return postForm('/api/source-files', form);
   },

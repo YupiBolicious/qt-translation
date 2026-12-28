@@ -82,15 +82,18 @@ translationJobsRouter.post('/source-files/:id/apply', asyncHandler(async (req, r
 }));
 
 translationJobsRouter.get('/translation-archives', asyncHandler(async (req, res) => {
+  const fwId = req.query.fw_id ? Number(req.query.fw_id) : null;
+  const fwvId = req.query.fwv_id ? Number(req.query.fwv_id) : null;
   const fileId = req.query.file_id ? Number(req.query.file_id) : null;
   const langId = req.query.lang_id ? Number(req.query.lang_id) : null;
+
   if (req.query.file_id && (!Number.isInteger(fileId) || fileId <= 0)) {
     throw new AppError(400, 'file_id must be a positive integer.');
   }
   if (req.query.lang_id && (!Number.isInteger(langId) || langId <= 0)) {
     throw new AppError(400, 'lang_id must be a positive integer.');
   }
-  const rows = await getRenderedHistory({ fileId, langId });
+  const rows = await getRenderedHistory({ fwId, fwvId, fileId, langId });
   res.json({ data: rows });
 }));
 

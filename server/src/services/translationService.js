@@ -31,7 +31,7 @@ async function processTranslationJob(jobId) {
 
     const file = await getSourceFileById(job.sc_id);
     if (!file) throw new Error(`Source file ${job.sc_id} not found.`);
-
+    
     const sourceLang = await getLanguageById(file.lang_id);
     const targetLang = await getLanguageById(job.lang_id);
     if (!sourceLang?.code || !targetLang?.code) {

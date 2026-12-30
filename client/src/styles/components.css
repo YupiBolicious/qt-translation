@@ -221,6 +221,7 @@ textarea {
   background: var(--color-white);
   color: var(--color-text);
   border-color: var(--color-border);
+  text-decoration: none;
 }
 
 .btn-secondary:hover:not(:disabled) {

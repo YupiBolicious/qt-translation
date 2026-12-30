@@ -118,4 +118,5 @@ export const apiClient = {
     postJson(`/api/source-files/${encodeURIComponent(fileId)}/apply`, { lang_id: langId }),
   getTranslationArchives: () => get('/api/translation-archives'),
   getTranslationArchiveDownloadUrl: (id) => `/api/translation-archives/${encodeURIComponent(id)}/download`,
+  deleteTranslationArchive: (id) => del(`/api/translation-archives/${encodeURIComponent(id)}`),
 };

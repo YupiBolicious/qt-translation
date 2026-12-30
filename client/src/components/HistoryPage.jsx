@@ -13,6 +13,7 @@ function formatDate(value) {
 
 export default function HistoryPage({ showError }) {
   const [rows, setRows] = useState([]);
+  const [deletingId, setDeletingId] = useState(null);
   const loadAsync = useAsync(false);
 
   const load = async () => {
@@ -23,6 +24,22 @@ export default function HistoryPage({ showError }) {
   useEffect(() => {
     load().catch((err) => showError(err.message || 'Failed to load history.'));
   }, []);
+
+  const handleDelete = async (row) => {
+    const label = row.original_filename || 'this file';
+    const ok = window.confirm(`Delete rendered file "${label}"? This cannot be undone.`);
+    if (!ok) return;
+
+    setDeletingId(row.id);
+    try {
+      await apiClient.deleteTranslationArchive(row.id);
+      setRows((prev) => prev.filter((item) => item.id !== row.id));
+    } catch (err) {
+      showError(err.message || 'Failed to delete rendered file.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const columns = [
     { key: 'name', label: 'Firmware Name'},
@@ -43,14 +60,23 @@ export default function HistoryPage({ showError }) {
     entries: `${row.success_entries ?? 0}/${row.total_entries ?? 0}`,
     archivedAt: formatDate(row.archived_at),
     action: (
-      <a
-        className="btn btn-secondary"
-        href={apiClient.getTranslationArchiveDownloadUrl(row.id)}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Download
-      </a>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center'}}>
+        <a
+          className="btn btn-secondary"
+          href={apiClient.getTranslationArchiveDownloadUrl(row.id)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Download
+        </a>
+        <Button
+          variant="danger"
+          onClick={() => handleDelete(row)}
+          disabled={deletingId === row.id}
+        >
+          {deletingId === row.id ? 'Deleting...' : 'Delete'}
+        </Button>
+      </div>
     ),
   }));
 

@@ -108,3 +108,13 @@ export async function getTranslationArchiveById(id) {
   );
   return rows[0] || null;
 }
+
+export async function deleteTranslationArchiveById(id) {
+  const { rows } = await pool.query(
+    `DELETE FROM translation_archives
+     WHERE id = $1
+     RETURNING id, archive_path`,
+    [id]
+  );
+  return rows[0] || null;
+}

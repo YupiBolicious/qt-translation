@@ -51,7 +51,7 @@ export default function Toolbar({
           disabled={translateLoading || !selectedFileId || !selectedLangId}
           title={
             translationExists
-              ? `Translation for this target language already exists (${existingTranslationJob?.status || 'existing'}).`
+              ? `Translation exists (${existingTranslationJob?.status || 'existing'}). Click to translate missing entries only.`
               : 'Create translation job for the selected file and target language'
           }
         >

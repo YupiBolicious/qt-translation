@@ -9,7 +9,7 @@ import {
   getTranslationJobForFileAndLang,
   editTranslation,
 } from '../services/translationService.js';
-import { applyTranslationAndRender, getRenderedHistory } from '../services/renderService.js';
+import { applyTranslationAndRender, getRenderedHistory, deleteRenderedArchive } from '../services/renderService.js';
 import { getTranslationArchiveById } from '../db/translate-render.js';
 import { resolveStoragePath } from '../services/sourceFileService.js';
 
@@ -123,4 +123,13 @@ translationJobsRouter.get('/translation-archives/:id/download', asyncHandler(asy
   const locale = (archive.target_locale || 'translated').replace(/[^a-zA-Z0-9._-]/g, '_');
   const downloadName = `${baseName}_${locale}.ts`;
   res.download(absolutePath, downloadName);
+}));
+
+translationJobsRouter.delete('/translation-archives/:id', asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError(400, 'Invalid archive id.');
+  }
+  const result = await deleteRenderedArchive(id);
+  res.json({ data: result });
 }));

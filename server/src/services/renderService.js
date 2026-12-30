@@ -9,6 +9,8 @@ import {
   getTranslationsForRender,
   createTranslationArchive,
   listTranslationArchives,
+  getTranslationArchiveById,
+  deleteTranslationArchiveById,
 } from '../db/translate-render.js';
 import { resolveStoragePath } from './sourceFileService.js';
 
@@ -181,4 +183,26 @@ export async function getRenderedHistory({ fwId = null, fwvId = null, fileId = n
     langId: langId ? Number(langId) : null,
   });
   return rows;
+}
+
+export async function deleteRenderedArchive(id) {
+  const archive = await getTranslationArchiveById(Number(id));
+  if (!archive) {
+    throw new AppError(404, 'Rendered file not found.');
+  }
+
+  await deleteTranslationArchiveById(archive.id);
+
+  const absolutePath = resolveStoragePath(archive.archive_path);
+  if (absolutePath) {
+    try {
+      await fs.unlink(absolutePath);
+    } catch (err) {
+      if (err?.code !== 'ENOENT') {
+        throw err;
+      }
+    }
+  }
+
+  return { id: archive.id, deleted: true };
 }
